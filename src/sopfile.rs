@@ -13,7 +13,7 @@ use serde_yaml_ng::{Mapping, Value};
 use std::sync::LazyLock;
 
 /// Front matter keys a Markdown SOP may set; everything else is written in the body.
-pub const SETTINGS: &[&str] = &["id", "delivery"];
+pub const SETTINGS: &[&str] = &["id", "delivery", "orderMatters"];
 /// (heading, field), in the standard order.
 const SECTIONS: [(&str, &str); 3] =
     [("Steps", "procedureSteps"), ("Never", "forbiddenActions"), ("Warning signs", "warningSigns")];
@@ -370,6 +370,9 @@ fn settings(sop: &Sop) -> Vec<String> {
     if sop.delivery != "prompt" {
         out.push(format!("delivery: {}", sop.delivery));
     }
+    if sop.order_matters {
+        out.push("orderMatters: true".into());
+    }
     out
 }
 
@@ -525,7 +528,16 @@ fn comment_of(line: &str) -> Option<String> {
 /// What in two SOPs' rendered output differs, if anything.
 fn output_difference(a: &Sop, b: &Sop) -> Option<String> {
     let (pa, pb) = (sop_payload(a), sop_payload(b));
-    let keys = ["name", "description", "scope", "guidance", "procedureSteps", "forbiddenActions", "warningSigns"];
+    let keys = [
+        "name",
+        "description",
+        "scope",
+        "guidance",
+        "procedureSteps",
+        "forbiddenActions",
+        "warningSigns",
+        "orderMatters",
+    ];
     if let Some(k) = keys.iter().find(|k| pa[**k] != pb[**k]) {
         return Some(k.to_string());
     }

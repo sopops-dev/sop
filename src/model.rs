@@ -23,6 +23,7 @@ pub const SOP_FIELDS: &[&str] = &[
     "procedureSteps",
     "forbiddenActions",
     "warningSigns",
+    "orderMatters",
 ];
 pub const AGENT_FIELDS: &[&str] = &["id", "livekit", "vapi", "elevenlabs", "retell", "context", "blocks", "variables"];
 pub const CONFIG_FIELDS: &[&str] = &["version", "variables", "groups", "sops_heading"];
@@ -127,6 +128,7 @@ pub struct Sop {
     pub procedure_steps: Vec<Step>,
     pub forbidden_actions: Vec<Step>,
     pub warning_signs: Vec<Step>,
+    pub order_matters: bool,
 }
 
 impl Sop {
@@ -284,14 +286,18 @@ impl Instruction {
 
 impl Sop {
     pub fn canonical_json(&self) -> String {
-        json!({
+        let mut value = json!({
             "id": self.id, "name": self.name, "delivery": self.delivery,
             "description": self.description, "scope": self.scope, "guidance": self.guidance,
             "procedureSteps": steps_json(&self.procedure_steps),
             "forbiddenActions": steps_json(&self.forbidden_actions),
             "warningSigns": steps_json(&self.warning_signs),
-        })
-        .to_string()
+        });
+        // Omission is the default. Existing SOPs keep their canonical bytes and block hashes.
+        if self.order_matters {
+            value["orderMatters"] = true.into();
+        }
+        value.to_string()
     }
 }
 
@@ -584,6 +590,7 @@ pub fn parse_sop(map: &Mapping) -> Result<Sop, Vec<String>> {
         procedure_steps: f.steps("procedureSteps", &mut e),
         forbidden_actions: f.steps("forbiddenActions", &mut e),
         warning_signs: f.steps("warningSigns", &mut e),
+        order_matters: f.boolean("orderMatters", &mut e),
         file: String::new(),
     };
     finish(sop, e)

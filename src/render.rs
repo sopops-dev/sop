@@ -116,7 +116,8 @@ pub fn render_sop(s: &Sop, steps: bool, guards: bool, details: bool) -> String {
         lines.extend([String::new(), s.guidance.trim().to_string()]);
     }
     if steps && !s.procedure_steps.is_empty() {
-        lines.extend([String::new(), "Steps:".into()]);
+        let heading = if s.order_matters { "Steps (in this order):" } else { "Steps:" };
+        lines.extend([String::new(), heading.into()]);
         for (n, st) in s.procedure_steps.iter().enumerate() {
             lines.push(format!("{}. {}", n + 1, render_step(st, StepKind::Step)));
             lines.extend(st.or.iter().map(|o| format!("   OR: {}", render_step(o, StepKind::Step))));
@@ -166,13 +167,17 @@ fn steps_payload(steps: &[Step]) -> Json {
 /// What get_sop serves for an SOP (before placeholders are filled). Text is trimmed, so
 /// whitespace that YAML or Markdown adds around it doesn't reach the agent.
 pub fn sop_payload(s: &Sop) -> Json {
-    json!({
+    let mut payload = json!({
         "id": s.id, "name": s.name, "text": render_sop(s, true, true, true),
         "description": s.description.trim(), "scope": s.scope.trim(), "guidance": s.guidance.trim(),
         "procedureSteps": steps_payload(&s.procedure_steps),
         "forbiddenActions": steps_payload(&s.forbidden_actions),
         "warningSigns": steps_payload(&s.warning_signs),
-    })
+    });
+    if s.order_matters {
+        payload["orderMatters"] = true.into();
+    }
+    payload
 }
 
 /// The tools an SOP's steps (and their `or` options) name, in order.
@@ -312,7 +317,15 @@ pub fn render_agent(ws: &Workspace, agent: &Agent) -> Rendered {
             tool_payload.insert(s.id.clone(), payload);
         }
     }
-    Rendered { agent: agent.clone(), prompt, template, variables, blocks, tool_payload, tools: tools.into_iter().collect() }
+    Rendered {
+        agent: agent.clone(),
+        prompt,
+        template,
+        variables,
+        blocks,
+        tool_payload,
+        tools: tools.into_iter().collect(),
+    }
 }
 
 /// Writes <agent>.prompt.md, <agent>.template.md (when a placeholder was filled), <agent>.tool.json

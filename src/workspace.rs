@@ -430,6 +430,7 @@ pub fn export(ws: &Workspace) -> serde_json::Value {
     let instructions = ws.instructions.iter().map(|i| with_file(i.canonical_json(), instruction_path(&i.id)));
     let sops = ws.sops.iter().map(|s| {
         let mut v = with_file(s.canonical_json(), s.file.clone());
+        v["orderMatters"] = s.order_matters.into();
         v["rules"] = s.rules().iter().map(|r| r.to_json()).collect();
         v
     });

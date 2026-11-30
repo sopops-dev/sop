@@ -130,7 +130,7 @@
       "type": "string"
     },
     "procedureSteps": {
-      "description": "Ordered steps; at least one. Each is a string, or {text, tool, required, or}.",
+      "description": "Steps in display order. Supply at least one. Each is a string or {text, tool, required, or}.",
       "items": {
         "anyOf": [
           {
@@ -174,6 +174,11 @@
       },
       "title": "Warningsigns",
       "type": "array"
+    },
+    "orderMatters": {
+      "type": "boolean",
+      "default": false,
+      "description": "Require applicable steps in the listed sequence. Enable only when the SOP requires that sequence."
     }
   },
   "required": [

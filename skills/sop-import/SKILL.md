@@ -188,7 +188,8 @@ Any other text from the passage goes here, as guidance.
 - Front matter: settings only, and only if needed (`locked`, `delivery`). There is no `agents` field: the agents that had this procedure list it in their `blocks`.
 - `# ` name: a short title, the first line after the front matter.
 - `**When:**` the situation that triggers it, in the original's words. `**Goal:**` the goal: the original's words if it states one, otherwise the sentence the user approved.
-- `## Steps` (required, at least one): the ordered actions, in the original wording. `## Never`: "never / don't / do not" rules for this procedure. `## Warning signs`: "if the caller says X, transfer / escalate" rules. Only list items under these.
+- Use `orderMatters: true` in front matter only when the source explicitly requires the full sequence. A numbered list alone leaves the default flexible. Keep any individual prerequisite in its step.
+- `## Steps` (required, at least one): the actions in source order, in the original wording. `## Never`: "never / don't / do not" rules for this procedure. `## Warning signs`: "if the caller says X, transfer / escalate" rules. Only list items under these.
 - If a step uses a tool, end it with `` `tool: <name>` `` using the tool's exact name from the agent code; add `` `required` `` if the call must always happen.
 - Use exactly these names; anything else (`**Objective:**`, `## Notes`, `###` headings) is an error.
 

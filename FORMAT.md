@@ -106,7 +106,7 @@ Parents often ask on behalf of a child. Confirm who the allergy is for first.
 
 | Part | Required | Written as | YAML field |
 |---|---|---|---|
-| Settings | no | Front matter between `---` lines, settings only: `delivery` (and `id`, which must match the file name). YAML comments here never reach a prompt. | same names |
+| Settings | no | Front matter between `---` lines, settings only: `delivery`, `orderMatters` (and `id`, which must match the file name). YAML comments here never reach a prompt. | same names |
 | Name | **yes** | Exactly one `# ` heading, the first thing after the front matter. | `name` |
 | Goal | no, but warned about | `**Goal:** text` | `description` |
 | When | no | `**When:** text` | `scope` |
@@ -152,7 +152,8 @@ warningSigns:
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | string | required | Heading in the prompt. |
-| `procedureSteps` | list of steps | required | Ordered steps; at least one. |
+| `procedureSteps` | list of steps | required | Steps in display order. Include at least one. |
+| `orderMatters` | boolean | `false` | Set to `true` when applicable steps must happen in the listed sequence. Checks otherwise accept completed steps in any sequence. |
 | `delivery` | `prompt` \| `auto` \| `tool` | `prompt` | See below. |
 | `description` | string | `""` | **The goal**: the outcome that means the SOP succeeded. Write it. |
 | `scope` | string | `""` | When the SOP applies. |
@@ -184,7 +185,7 @@ For long text, a `|` block avoids quoting entirely.
 A step with a `tool` gets an instruction to use it ("Check availability. Use the `check_reservations` tool."), and the tool name is recorded in `build/lock.json`. Use the tool's exact name as the agent's code or platform defines it.
 
 <a id="or-options"></a>
-**OR options.** When a step depends on the situation ("if X, use tool A; if Y, use tool B"), write the alternatives as one step with `or` options instead of separate steps. Separate steps read as a sequence, so a check expects all of them, in order.
+**OR options.** When a step depends on the situation ("if X, use tool A; if Y, use tool B"), write the alternatives as one step with `or` options instead of separate steps. A check expects every applicable step. It also checks their relative order when `orderMatters` is true.
 
 ```markdown
 ## Steps
@@ -257,7 +258,7 @@ Set exactly one platform field. Write `context` right after it, then `blocks`, s
 
 ## Placeholders
 
-`{{name}}` works in any text: instruction bodies, agent `context`, and every SOP field. Names use letters, digits, `_`, `-` and `.`. A value can come from `sop.yaml`, the agent, or the code that starts the call, which fills the agent's `<agent>.template.md` (see [CLI.md](CLI.md#sop)) and whose values win. A placeholder nobody fills stays as written.
+`{{name}}` works in any text: instruction bodies, agent `context`, and every SOP field. Names use letters, digits, `_`, `-` and `.`. A value can come from `sop.yaml`, the agent, or the code that starts the call, which fills the agent's `<agent>.template.md` (see [CLI.md](https://github.com/sopops-dev/sop/blob/main/CLI.md#sop)) and whose values win. A placeholder nobody fills stays as written.
 
 ## Recipes
 
@@ -300,7 +301,7 @@ Set exactly one platform field. Write `context` right after it, then `blocks`, s
 | `invalid_field` | error | Unknown field, wrong type, missing `name`, or not exactly one platform. |
 | `missing_steps` | error | An SOP has no steps: YAML `procedureSteps` missing or empty, or Markdown without `## Steps` or with no items under it. |
 | `duplicate_file` | error | An SOP exists as both `<id>.md` and `<id>.yaml`. Keep one. |
-| `md_settings_field` | error | A Markdown SOP's front matter sets something other than `id`, `delivery` (e.g. `name`); write it in the body. |
+| `md_settings_field` | error | A Markdown SOP's front matter sets something other than `id`, `delivery` or `orderMatters` (e.g. `name`); write it in the body. |
 | `md_missing_name` | error | No `# <name>` heading. |
 | `md_extra_name` | error | A second `# ` heading. |
 | `md_text_before_name` | error | Text before the `# <name>` heading. |

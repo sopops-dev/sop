@@ -681,7 +681,9 @@ fn canonical_json_follows_field_order_and_keeps_non_ascii() {
         serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&json).unwrap().keys().cloned().collect()
     };
     assert_eq!(keys(instruction.canonical_json()), INSTRUCTION_FIELDS);
-    assert_eq!(keys(Sop::default().canonical_json()), SOP_FIELDS);
+    let default = Sop::default();
+    assert!(!keys(default.canonical_json()).iter().any(|k| k == "orderMatters"));
+    assert_eq!(keys(Sop { order_matters: true, ..default }.canonical_json()), SOP_FIELDS);
     assert_eq!(keys(Agent::default().canonical_json()), AGENT_FIELDS);
 }
 
@@ -1305,6 +1307,25 @@ fn md_problems(text: &str) -> Vec<(&'static str, usize)> {
 }
 
 const MD_OK: &str = "# Name\n\n**Goal:** g\n\n## Steps\n1. Do it\n";
+
+#[test]
+fn step_order_is_explicit_and_round_trips_without_changing_default_hashes() {
+    let path = "procedures/example.md";
+    let (default, _) = parse_sop_file(path, MD_OK).unwrap();
+    let (flexible, _) = parse_sop_file(path, &format!("---\norderMatters: false\n---\n{MD_OK}")).unwrap();
+    let strict_text = format!("---\norderMatters: true\n---\n{MD_OK}");
+    let (strict, _) = parse_sop_file(path, &strict_text).unwrap();
+    assert!(!default.order_matters && !flexible.order_matters && strict.order_matters);
+    assert_eq!(default.canonical_json(), flexible.canonical_json());
+    assert_ne!(default.canonical_json(), strict.canonical_json());
+    assert_eq!(default.rules()[0].id, strict.rules()[0].id);
+    assert!(crate::render::render_sop(&strict, true, true, true).contains("Steps (in this order):"));
+    assert_eq!(crate::render::sop_payload(&strict)["orderMatters"], true);
+    let (yaml_path, yaml) = rewrite(path, &strict_text, Kind::Yaml).unwrap();
+    let (md_path, md) = rewrite(&yaml_path, &yaml, Kind::Markdown).unwrap();
+    assert_eq!(parse_sop_file(&md_path, &md).unwrap().0.canonical_json(), strict.canonical_json());
+    assert!(parse_sop_file(path, &format!("---\norderMatters: sometimes\n---\n{MD_OK}")).is_err());
+}
 
 #[test]
 fn markdown_sop_reads_into_the_same_sop_as_yaml() {
